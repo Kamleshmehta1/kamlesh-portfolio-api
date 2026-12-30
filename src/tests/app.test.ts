@@ -105,9 +105,9 @@ describe('Portfolio validation before atomic save', () => {
   const seedPath = path.resolve(process.cwd(), 'src/data/seedPortfolio.json');
   const seedData = JSON.parse(fs.readFileSync(seedPath, 'utf8')) as Record<string, unknown>;
 
-  it('accepts seedPortfolio.json v9 with updated resume details, availability, no phone value, and generic experience', async () => {
+  it('accepts seedPortfolio.json v10 with updated resume details, availability, no phone value, and generic experience', async () => {
     const normalized = await validateAndNormalizePortfolioPayload(seedData, '2026-12-30');
-    assert.equal(normalized.schemaVersion, 9);
+    assert.equal(normalized.schemaVersion, 10);
     assert.equal(normalized.profile.phone, '');
     assert.equal(normalized.profile.showPhone, false);
     assert.equal(normalized.profile.leetcodeSolved, '125+');
