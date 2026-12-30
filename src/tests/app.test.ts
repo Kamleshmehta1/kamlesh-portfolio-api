@@ -105,17 +105,24 @@ describe('Portfolio validation before atomic save', () => {
   const seedPath = path.resolve(process.cwd(), 'src/data/seedPortfolio.json');
   const seedData = JSON.parse(fs.readFileSync(seedPath, 'utf8')) as Record<string, unknown>;
 
-  it('accepts seedPortfolio.json v6 with no phone value and generic experience', async () => {
+  it('accepts seedPortfolio.json v7 with availability, no phone value, generic experience, and ECharts', async () => {
     const normalized = await validateAndNormalizePortfolioPayload(seedData, '2026-12-30');
-    assert.equal(normalized.schemaVersion, 6);
+    assert.equal(normalized.schemaVersion, 7);
     assert.equal(normalized.profile.phone, '');
     assert.equal(normalized.profile.showPhone, false);
     assert.equal(normalized.projects?.length, 8);
     assert.equal(normalized.experience?.length, 4);
-    assert.equal(normalized.skillCategories?.length, 6);
+    assert.equal(normalized.skillCategories?.length, 7);
+
+    const availability = normalized.profile.availability as Record<string, unknown>;
+    assert.equal(availability?.status, 'open');
+    assert.equal(availability?.visible, true);
 
     const expText = JSON.stringify(normalized.experience);
     assert.equal(/\b(CFRS|SFI|LDS)\b/.test(expText), false);
+
+    const skillsText = JSON.stringify(normalized.skillCategories);
+    assert.equal(skillsText.includes('ECharts'), true);
 
     const hasSkillLevel = (normalized.skillCategories ?? []).some((cat) => {
       const skills = Array.isArray(cat.skills) ? cat.skills : [];
