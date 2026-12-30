@@ -1,0 +1,37 @@
+import mongoose from 'mongoose';
+
+const statSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true },
+    value: { type: String, required: true },
+    label: { type: String, required: true },
+    detail: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
+const educationSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true },
+    degree: { type: String, required: true },
+    institution: { type: String, required: true },
+    period: { type: String, required: true },
+    note: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
+const portfolioSchema = new mongoose.Schema(
+  {
+    singletonKey: { type: String, default: 'primary', unique: true },
+    schemaVersion: { type: Number, default: 3 },
+    lastUpdated: { type: String, default: () => new Date().toISOString().slice(0, 10) },
+    profile: { type: mongoose.Schema.Types.Mixed, required: true },
+    stats: { type: [statSchema], default: [] },
+    education: { type: [educationSchema], default: [] },
+    githubConfig: { type: mongoose.Schema.Types.Mixed, default: {} },
+  },
+  { timestamps: true }
+);
+
+export const Portfolio = mongoose.model('Portfolio', portfolioSchema);
