@@ -25,7 +25,7 @@ const educationSchema = new Schema(
 const portfolioSchema = new Schema(
   {
     singletonKey: { type: String, default: 'primary', unique: true },
-    schemaVersion: { type: Number, default: 10 },
+    schemaVersion: { type: Number, default: 11 },
     lastUpdated: { type: String, default: () => new Date().toISOString().slice(0, 10) },
     profile: { type: Schema.Types.Mixed, required: true },
     stats: { type: [statSchema], default: [] },

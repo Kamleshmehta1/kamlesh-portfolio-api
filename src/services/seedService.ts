@@ -39,7 +39,7 @@ async function readCurrentSnapshot(existingPortfolio: Record<string, unknown>) {
 
 export async function runSeed({ force = false }: SeedOptions = {}): Promise<void> {
   const data = readSeedData();
-  const targetVersion = Number(data.schemaVersion) || 10;
+  const targetVersion = Number(data.schemaVersion) || 11;
   const existingPortfolio = await Portfolio.findOne({ singletonKey: 'primary' }).lean();
   const currentVersion = Number(existingPortfolio?.schemaVersion ?? 0);
 
