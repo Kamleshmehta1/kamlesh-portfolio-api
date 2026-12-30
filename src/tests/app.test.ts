@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { createApp } from '../app.js';
+import {
+  PortfolioValidationError,
+  validateAndNormalizePortfolioPayload,
+} from '../services/portfolioStore.js';
 
 let server: http.Server;
 let baseUrl = '';
@@ -31,6 +37,22 @@ describe('Portfolio API smoke checks', () => {
     const body = (await res.json()) as { ok: boolean; database: string };
     assert.equal(body.ok, true);
     assert.ok(['connected', 'disconnected'].includes(body.database));
+  });
+
+  it('allows local preview port 4174 in non-production CORS', async () => {
+    const res = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: 'http://127.0.0.1:4174' },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('access-control-allow-origin'), 'http://127.0.0.1:4174');
+  });
+
+  it('blocks disallowed CORS origins cleanly without 500 error', async () => {
+    const res = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: 'https://evil.example' },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('access-control-allow-origin'), null);
   });
 
   it('returns 404 for unknown routes', async () => {
@@ -76,5 +98,78 @@ describe('Portfolio API smoke checks', () => {
     const body = (await res.json()) as { ok: boolean; emailSent: boolean };
     assert.equal(body.ok, true);
     assert.equal(body.emailSent, false);
+  });
+});
+
+describe('Portfolio validation before atomic save', () => {
+  const seedPath = path.resolve(process.cwd(), 'src/data/seedPortfolio.json');
+  const seedData = JSON.parse(fs.readFileSync(seedPath, 'utf8')) as Record<string, unknown>;
+
+  it('accepts seedPortfolio.json v6 with no phone value and generic experience', async () => {
+    const normalized = await validateAndNormalizePortfolioPayload(seedData, '2026-12-30');
+    assert.equal(normalized.schemaVersion, 6);
+    assert.equal(normalized.profile.phone, '');
+    assert.equal(normalized.profile.showPhone, false);
+    assert.equal(normalized.projects?.length, 8);
+    assert.equal(normalized.experience?.length, 4);
+    assert.equal(normalized.skillCategories?.length, 6);
+
+    const expText = JSON.stringify(normalized.experience);
+    assert.equal(/\b(CFRS|SFI|LDS)\b/.test(expText), false);
+
+    const hasSkillLevel = (normalized.skillCategories ?? []).some((cat) => {
+      const skills = Array.isArray(cat.skills) ? cat.skills : [];
+      return skills.some((skill) => 'level' in (skill as Record<string, unknown>));
+    });
+    assert.equal(hasSkillLevel, false);
+  });
+
+  it('rejects duplicate project ids before touching the database', async () => {
+    const bad = {
+      ...seedData,
+      projects: [
+        { id: 'dup', title: 'One', category: 'Enterprise', status: 'Production', visualType: 'cfrs' },
+        { id: 'dup', title: 'Two', category: 'Enterprise', status: 'Production', visualType: 'sfi' },
+      ],
+    };
+    await assert.rejects(
+      () => validateAndNormalizePortfolioPayload(bad),
+      (err: unknown) => err instanceof PortfolioValidationError && /Duplicate id/.test(err.message)
+    );
+  });
+
+  it('rejects invalid enum values before touching the database', async () => {
+    const bad = {
+      ...seedData,
+      projects: [
+        { id: 'bad-cat', title: 'Bad', category: 'Invalid', status: 'Production', visualType: 'cfrs' },
+      ],
+    };
+    await assert.rejects(
+      () => validateAndNormalizePortfolioPayload(bad),
+      (err: unknown) =>
+        err instanceof PortfolioValidationError && /Invalid projects entry/.test(err.message)
+    );
+  });
+
+  it('strips system fields and assigns sequential order', async () => {
+    const normalized = await validateAndNormalizePortfolioPayload({
+      profile: { name: 'Kamlesh', _id: 'abc', __v: 2 },
+      projects: [
+        {
+          id: 'p1',
+          title: 'First',
+          category: 'Enterprise',
+          status: 'Production',
+          visualType: 'cfrs',
+          _id: 'legacy-1',
+          createdAt: '2026-01-01',
+        },
+      ],
+    });
+    assert.equal('_id' in normalized.profile, false);
+    assert.equal('_id' in (normalized.projects?.[0] ?? {}), false);
+    assert.equal('createdAt' in (normalized.projects?.[0] ?? {}), false);
+    assert.equal(normalized.projects?.[0]?.order, 0);
   });
 });

@@ -6,6 +6,7 @@ export interface AdminPayload {
 
 export type ProjectCategory =
   | 'Enterprise'
+  | 'NPM Library'
   | 'NPM / SDK'
   | 'Fintech'
   | 'Data Viz'
@@ -43,6 +44,7 @@ export interface StatEntry {
 export interface EducationEntry {
   id: string;
   degree: string;
+  specialization?: string;
   institution: string;
   period: string;
   note?: string;
@@ -50,7 +52,7 @@ export interface EducationEntry {
 
 export interface SkillEntry {
   name: string;
-  level: number;
+  level?: number;
   appliedIn: string;
 }
 

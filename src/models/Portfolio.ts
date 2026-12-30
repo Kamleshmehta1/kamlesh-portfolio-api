@@ -14,6 +14,7 @@ const educationSchema = new Schema(
   {
     id: { type: String, required: true },
     degree: { type: String, required: true },
+    specialization: { type: String, default: '' },
     institution: { type: String, required: true },
     period: { type: String, required: true },
     note: { type: String, default: '' },
@@ -24,7 +25,7 @@ const educationSchema = new Schema(
 const portfolioSchema = new Schema(
   {
     singletonKey: { type: String, default: 'primary', unique: true },
-    schemaVersion: { type: Number, default: 4 },
+    schemaVersion: { type: Number, default: 6 },
     lastUpdated: { type: String, default: () => new Date().toISOString().slice(0, 10) },
     profile: { type: Schema.Types.Mixed, required: true },
     stats: { type: [statSchema], default: [] },

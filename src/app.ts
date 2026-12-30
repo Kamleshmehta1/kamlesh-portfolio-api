@@ -23,7 +23,7 @@ export function createApp(): Express {
           callback(null, true);
           return;
         }
-        callback(new Error('Origin not allowed by CORS'));
+        callback(null, false);
       },
       credentials: true,
     })

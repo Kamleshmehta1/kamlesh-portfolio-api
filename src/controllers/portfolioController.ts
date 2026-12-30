@@ -3,6 +3,11 @@ import { Experience } from '../models/Experience.js';
 import { Portfolio } from '../models/Portfolio.js';
 import { Project } from '../models/Project.js';
 import { SkillCategory } from '../models/SkillCategory.js';
+import {
+  PortfolioValidationError,
+  savePortfolioAtomic,
+  validateAndNormalizePortfolioPayload,
+} from '../services/portfolioStore.js';
 
 function stripMeta<T extends Record<string, unknown>>(doc: T): Omit<T, '_id' | '__v' | 'createdAt' | 'updatedAt' | 'order'> {
   const { _id, __v, createdAt, updatedAt, order, ...rest } = doc;
@@ -43,70 +48,18 @@ export async function getPortfolio(_req: Request, res: Response, next: NextFunct
 
 export async function updatePortfolio(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const body = (req.body ?? {}) as Record<string, unknown>;
-    const profile = body.profile;
-
-    if (!profile || typeof profile !== 'object') {
-      res.status(400).json({ error: 'Valid profile object is required.' });
+    const normalized = await validateAndNormalizePortfolioPayload(req.body);
+    await savePortfolioAtomic(normalized);
+    res.json({
+      ok: true,
+      lastUpdated: normalized.lastUpdated,
+      schemaVersion: normalized.schemaVersion,
+    });
+  } catch (error) {
+    if (error instanceof PortfolioValidationError) {
+      res.status(error.status).json({ error: error.message });
       return;
     }
-
-    const lastUpdated = new Date().toISOString().slice(0, 10);
-
-    await Portfolio.findOneAndUpdate(
-      { singletonKey: 'primary' },
-      {
-        $set: {
-          schemaVersion: Number(body.schemaVersion) || 4,
-          lastUpdated,
-          profile,
-          stats: Array.isArray(body.stats) ? body.stats : [],
-          education: Array.isArray(body.education) ? body.education : [],
-          githubConfig:
-            body.githubConfig && typeof body.githubConfig === 'object' ? body.githubConfig : {},
-        },
-      },
-      { upsert: true, new: true }
-    );
-
-    if (Array.isArray(body.projects)) {
-      await Project.deleteMany({});
-      if (body.projects.length > 0) {
-        await Project.insertMany(
-          (body.projects as Array<Record<string, unknown>>).map((item, idx) => ({
-            ...item,
-            order: idx,
-          }))
-        );
-      }
-    }
-
-    if (Array.isArray(body.experience)) {
-      await Experience.deleteMany({});
-      if (body.experience.length > 0) {
-        await Experience.insertMany(
-          (body.experience as Array<Record<string, unknown>>).map((item, idx) => ({
-            ...item,
-            order: idx,
-          }))
-        );
-      }
-    }
-
-    if (Array.isArray(body.skillCategories)) {
-      await SkillCategory.deleteMany({});
-      if (body.skillCategories.length > 0) {
-        await SkillCategory.insertMany(
-          (body.skillCategories as Array<Record<string, unknown>>).map((item, idx) => ({
-            ...item,
-            order: idx,
-          }))
-        );
-      }
-    }
-
-    res.json({ ok: true, lastUpdated });
-  } catch (error) {
     next(error);
   }
 }

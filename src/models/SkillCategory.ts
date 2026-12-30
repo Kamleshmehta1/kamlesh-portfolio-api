@@ -3,7 +3,7 @@ import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 const skillSchema = new Schema(
   {
     name: { type: String, required: true },
-    level: { type: Number, min: 0, max: 100, default: 80 },
+    level: { type: Number, min: 0, max: 100 },
     appliedIn: { type: String, default: '' },
   },
   { _id: false }

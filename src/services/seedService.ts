@@ -8,6 +8,10 @@ import { Portfolio } from '../models/Portfolio.js';
 import { Project } from '../models/Project.js';
 import { SkillCategory } from '../models/SkillCategory.js';
 import type { SeedPortfolioShape } from '../types/domain.js';
+import {
+  savePortfolioAtomic,
+  validateAndNormalizePortfolioPayload,
+} from './portfolioStore.js';
 
 interface SeedOptions {
   force?: boolean;
@@ -18,51 +22,42 @@ function readSeedData(): SeedPortfolioShape {
   return JSON.parse(fs.readFileSync(seedFile, 'utf8')) as SeedPortfolioShape;
 }
 
+async function readCurrentSnapshot(existingPortfolio: Record<string, unknown>) {
+  const [projects, experience, skillCategories] = await Promise.all([
+    Project.find().sort({ order: 1, createdAt: -1 }).lean(),
+    Experience.find().sort({ order: 1, createdAt: 1 }).lean(),
+    SkillCategory.find().sort({ order: 1, createdAt: 1 }).lean(),
+  ]);
+
+  return {
+    portfolio: existingPortfolio,
+    projects,
+    experience,
+    skillCategories,
+  };
+}
+
 export async function runSeed({ force = false }: SeedOptions = {}): Promise<void> {
   const data = readSeedData();
+  const targetVersion = Number(data.schemaVersion) || 6;
   const existingPortfolio = await Portfolio.findOne({ singletonKey: 'primary' }).lean();
+  const currentVersion = Number(existingPortfolio?.schemaVersion ?? 0);
 
-  if (force || !existingPortfolio) {
-    await Portfolio.findOneAndUpdate(
-      { singletonKey: 'primary' },
-      {
-        $set: {
-          schemaVersion: data.schemaVersion ?? 4,
-          lastUpdated: data.lastUpdated ?? new Date().toISOString().slice(0, 10),
-          profile: data.profile,
-          stats: data.stats ?? [],
-          education: data.education ?? [],
-          githubConfig: data.githubConfig ?? {},
-        },
-      },
-      { upsert: true }
-    );
-  }
+  const shouldSeedOrMigrate =
+    force || !existingPortfolio || currentVersion < targetVersion;
 
-  const projectCount = await Project.countDocuments();
-  if (force || projectCount === 0) {
-    await Project.deleteMany({});
-    if (Array.isArray(data.projects) && data.projects.length > 0) {
-      await Project.insertMany(data.projects.map((item, idx) => ({ ...item, order: idx })));
-    }
-  }
+  if (shouldSeedOrMigrate) {
+    const normalized = await validateAndNormalizePortfolioPayload(data, data.lastUpdated);
+    const backup = existingPortfolio
+      ? {
+          reason: force ? 'pre-force-seed' : `pre-v${targetVersion}-migration`,
+          sourceSchemaVersion: currentVersion,
+          targetSchemaVersion: targetVersion,
+          snapshot: await readCurrentSnapshot(existingPortfolio as unknown as Record<string, unknown>),
+        }
+      : undefined;
 
-  const expCount = await Experience.countDocuments();
-  if (force || expCount === 0) {
-    await Experience.deleteMany({});
-    if (Array.isArray(data.experience) && data.experience.length > 0) {
-      await Experience.insertMany(data.experience.map((item, idx) => ({ ...item, order: idx })));
-    }
-  }
-
-  const skillCount = await SkillCategory.countDocuments();
-  if (force || skillCount === 0) {
-    await SkillCategory.deleteMany({});
-    if (Array.isArray(data.skillCategories) && data.skillCategories.length > 0) {
-      await SkillCategory.insertMany(
-        data.skillCategories.map((item, idx) => ({ ...item, order: idx }))
-      );
-    }
+    await savePortfolioAtomic(normalized, backup);
   }
 
   if (env.adminEmail && env.adminPassword) {

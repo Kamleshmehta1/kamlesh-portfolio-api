@@ -15,7 +15,7 @@ const projectSchema = new Schema(
     shortTitle: { type: String, default: '', trim: true },
     category: {
       type: String,
-      enum: ['Enterprise', 'NPM / SDK', 'Fintech', 'Data Viz', 'IoT / Systems'],
+      enum: ['Enterprise', 'NPM Library', 'NPM / SDK', 'Fintech', 'Data Viz', 'IoT / Systems'],
       default: 'Enterprise',
     },
     status: {
@@ -32,6 +32,8 @@ const projectSchema = new Schema(
     metrics: { type: [metricSchema], default: [] },
     tech: { type: [String], default: [] },
     featured: { type: Boolean, default: true },
+    visible: { type: Boolean, default: true },
+    previewImageUrl: { type: String, default: '' },
     visualType: {
       type: String,
       enum: ['cfrs', 'sfi', 'lds', 'ems', 'scanner', 'payment', 'chart', 'iot'],

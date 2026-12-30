@@ -2,12 +2,27 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-function parseOrigins(raw: string | undefined): string[] {
-  const fallback = 'https://kamleshmehta1.github.io,http://localhost:5173,http://127.0.0.1:4173';
-  return (raw || fallback)
+const DEV_ORIGINS = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173',
+  'http://localhost:4174',
+  'http://127.0.0.1:4174',
+];
+
+function parseOrigins(raw: string | undefined, nodeEnv: string): string[] {
+  const fallback = 'https://kamleshmehta1.github.io';
+  const configured = (raw || fallback)
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+
+  if (nodeEnv === 'production') {
+    return configured;
+  }
+
+  return Array.from(new Set([...configured, ...DEV_ORIGINS]));
 }
 
 export interface EnvConfig {
@@ -26,13 +41,15 @@ export interface EnvConfig {
   brevoSenderEmail: string;
 }
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+
 export const env: EnvConfig = {
   port: Number(process.env.PORT) || 5000,
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   mongoUri: process.env.MONGODB_URI || '',
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  allowedOrigins: parseOrigins(process.env.ALLOWED_ORIGINS),
+  allowedOrigins: parseOrigins(process.env.ALLOWED_ORIGINS, nodeEnv),
   adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
   adminPassword: process.env.ADMIN_PASSWORD || '',
   notifyEmail: (process.env.NOTIFY_EMAIL || process.env.ADMIN_EMAIL || '').trim(),
