@@ -108,7 +108,7 @@ export async function validateAndNormalizePortfolioPayload(
     throw new PortfolioValidationError('Education must be an array.');
   }
 
-  const schemaVersion = Number(rawBody.schemaVersion) || 8;
+  const schemaVersion = Number(rawBody.schemaVersion) || 9;
   const lastUpdated =
     typeof fallbackLastUpdated === 'string' && fallbackLastUpdated.trim()
       ? fallbackLastUpdated.trim()
