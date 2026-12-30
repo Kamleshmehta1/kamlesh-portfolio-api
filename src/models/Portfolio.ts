@@ -1,6 +1,6 @@
-import mongoose from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
-const statSchema = new mongoose.Schema(
+const statSchema = new Schema(
   {
     id: { type: String, required: true },
     value: { type: String, required: true },
@@ -10,7 +10,7 @@ const statSchema = new mongoose.Schema(
   { _id: false }
 );
 
-const educationSchema = new mongoose.Schema(
+const educationSchema = new Schema(
   {
     id: { type: String, required: true },
     degree: { type: String, required: true },
@@ -21,17 +21,18 @@ const educationSchema = new mongoose.Schema(
   { _id: false }
 );
 
-const portfolioSchema = new mongoose.Schema(
+const portfolioSchema = new Schema(
   {
     singletonKey: { type: String, default: 'primary', unique: true },
-    schemaVersion: { type: Number, default: 3 },
+    schemaVersion: { type: Number, default: 4 },
     lastUpdated: { type: String, default: () => new Date().toISOString().slice(0, 10) },
-    profile: { type: mongoose.Schema.Types.Mixed, required: true },
+    profile: { type: Schema.Types.Mixed, required: true },
     stats: { type: [statSchema], default: [] },
     education: { type: [educationSchema], default: [] },
-    githubConfig: { type: mongoose.Schema.Types.Mixed, default: {} },
+    githubConfig: { type: Schema.Types.Mixed, default: {} },
   },
   { timestamps: true }
 );
 
+export type PortfolioDocument = InferSchemaType<typeof portfolioSchema>;
 export const Portfolio = mongoose.model('Portfolio', portfolioSchema);

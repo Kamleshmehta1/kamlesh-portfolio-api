@@ -1,7 +1,13 @@
 import { env } from '../config/env.js';
+import type { ContactPayload } from '../types/domain.js';
 
-function escapeHtml(value) {
-  return String(value)
+export interface EmailResult {
+  sent: boolean;
+  provider: 'resend' | 'brevo' | 'none';
+}
+
+function escapeHtml(value: string): string {
+  return value
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
@@ -9,7 +15,7 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-function buildHtml({ name, email, message }) {
+function buildHtml({ name, email, message }: ContactPayload): string {
   return `
     <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e4e4e7;border-radius:12px;">
       <h2 style="margin:0 0 16px;color:#09090b;">New Portfolio Message</h2>
@@ -19,7 +25,7 @@ function buildHtml({ name, email, message }) {
   `;
 }
 
-async function sendViaResend(payload) {
+async function sendViaResend(payload: ContactPayload): Promise<'resend'> {
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -42,7 +48,7 @@ async function sendViaResend(payload) {
   return 'resend';
 }
 
-async function sendViaBrevo(payload) {
+async function sendViaBrevo(payload: ContactPayload): Promise<'brevo'> {
   const response = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {
@@ -66,7 +72,7 @@ async function sendViaBrevo(payload) {
   return 'brevo';
 }
 
-export async function sendContactNotification(payload) {
+export async function sendContactNotification(payload: ContactPayload): Promise<EmailResult> {
   if (!env.notifyEmail) {
     return { sent: false, provider: 'none' };
   }

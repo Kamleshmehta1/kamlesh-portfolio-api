@@ -1,6 +1,6 @@
-import mongoose from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
-const experienceSchema = new mongoose.Schema(
+const experienceSchema = new Schema(
   {
     id: { type: String, required: true, unique: true, trim: true },
     role: { type: String, required: true, trim: true },
@@ -17,4 +17,5 @@ const experienceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+export type ExperienceDocument = InferSchemaType<typeof experienceSchema>;
 export const Experience = mongoose.model('Experience', experienceSchema);

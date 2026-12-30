@@ -2,13 +2,31 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const parseOrigins = (raw) =>
-  (raw || 'https://kamleshmehta1.github.io,http://localhost:5173,http://127.0.0.1:4173')
+function parseOrigins(raw: string | undefined): string[] {
+  const fallback = 'https://kamleshmehta1.github.io,http://localhost:5173,http://127.0.0.1:4173';
+  return (raw || fallback)
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+}
 
-export const env = {
+export interface EnvConfig {
+  port: number;
+  nodeEnv: string;
+  mongoUri: string;
+  jwtSecret: string;
+  jwtExpiresIn: string;
+  allowedOrigins: string[];
+  adminEmail: string;
+  adminPassword: string;
+  notifyEmail: string;
+  emailFrom: string;
+  resendApiKey: string;
+  brevoApiKey: string;
+  brevoSenderEmail: string;
+}
+
+export const env: EnvConfig = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv: process.env.NODE_ENV || 'development',
   mongoUri: process.env.MONGODB_URI || '',

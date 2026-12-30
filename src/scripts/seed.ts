@@ -7,8 +7,9 @@ connectDatabase()
   .then(() => {
     console.log('Portfolio seed completed.');
   })
-  .catch((error) => {
-    console.error('Seed failed:', error.message);
+  .catch((error: unknown) => {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('Seed failed:', message);
     process.exitCode = 1;
   })
   .finally(async () => {

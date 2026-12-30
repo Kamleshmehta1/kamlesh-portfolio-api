@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { env } from '../config/env.js';
 import { Admin } from '../models/Admin.js';
@@ -8,15 +7,18 @@ import { Experience } from '../models/Experience.js';
 import { Portfolio } from '../models/Portfolio.js';
 import { Project } from '../models/Project.js';
 import { SkillCategory } from '../models/SkillCategory.js';
+import type { SeedPortfolioShape } from '../types/domain.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const seedFile = path.resolve(__dirname, '../data/seedPortfolio.json');
-
-function readSeedData() {
-  return JSON.parse(fs.readFileSync(seedFile, 'utf8'));
+interface SeedOptions {
+  force?: boolean;
 }
 
-export async function runSeed({ force = false } = {}) {
+function readSeedData(): SeedPortfolioShape {
+  const seedFile = path.resolve(process.cwd(), 'src/data/seedPortfolio.json');
+  return JSON.parse(fs.readFileSync(seedFile, 'utf8')) as SeedPortfolioShape;
+}
+
+export async function runSeed({ force = false }: SeedOptions = {}): Promise<void> {
   const data = readSeedData();
   const existingPortfolio = await Portfolio.findOne({ singletonKey: 'primary' }).lean();
 
@@ -25,12 +27,12 @@ export async function runSeed({ force = false } = {}) {
       { singletonKey: 'primary' },
       {
         $set: {
-          schemaVersion: data.schemaVersion || 4,
-          lastUpdated: data.lastUpdated || new Date().toISOString().slice(0, 10),
+          schemaVersion: data.schemaVersion ?? 4,
+          lastUpdated: data.lastUpdated ?? new Date().toISOString().slice(0, 10),
           profile: data.profile,
-          stats: data.stats || [],
-          education: data.education || [],
-          githubConfig: data.githubConfig || {},
+          stats: data.stats ?? [],
+          education: data.education ?? [],
+          githubConfig: data.githubConfig ?? {},
         },
       },
       { upsert: true }
@@ -40,7 +42,7 @@ export async function runSeed({ force = false } = {}) {
   const projectCount = await Project.countDocuments();
   if (force || projectCount === 0) {
     await Project.deleteMany({});
-    if (Array.isArray(data.projects) && data.projects.length) {
+    if (Array.isArray(data.projects) && data.projects.length > 0) {
       await Project.insertMany(data.projects.map((item, idx) => ({ ...item, order: idx })));
     }
   }
@@ -48,7 +50,7 @@ export async function runSeed({ force = false } = {}) {
   const expCount = await Experience.countDocuments();
   if (force || expCount === 0) {
     await Experience.deleteMany({});
-    if (Array.isArray(data.experience) && data.experience.length) {
+    if (Array.isArray(data.experience) && data.experience.length > 0) {
       await Experience.insertMany(data.experience.map((item, idx) => ({ ...item, order: idx })));
     }
   }
@@ -56,7 +58,7 @@ export async function runSeed({ force = false } = {}) {
   const skillCount = await SkillCategory.countDocuments();
   if (force || skillCount === 0) {
     await SkillCategory.deleteMany({});
-    if (Array.isArray(data.skillCategories) && data.skillCategories.length) {
+    if (Array.isArray(data.skillCategories) && data.skillCategories.length > 0) {
       await SkillCategory.insertMany(
         data.skillCategories.map((item, idx) => ({ ...item, order: idx }))
       );
@@ -73,7 +75,7 @@ export async function runSeed({ force = false } = {}) {
           $set: {
             email: env.adminEmail,
             passwordHash,
-            name: data.profile?.name || 'Admin',
+            name: typeof data.profile?.name === 'string' ? data.profile.name : 'Admin',
           },
         },
         { upsert: true }

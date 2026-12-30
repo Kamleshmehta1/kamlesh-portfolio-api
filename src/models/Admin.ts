@@ -1,6 +1,6 @@
-import mongoose from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
-const adminSchema = new mongoose.Schema(
+const adminSchema = new Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
@@ -9,4 +9,5 @@ const adminSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+export type AdminDocument = InferSchemaType<typeof adminSchema>;
 export const Admin = mongoose.model('Admin', adminSchema);

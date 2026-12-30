@@ -3,7 +3,7 @@ import { connectDatabase } from './config/db.js';
 import { env } from './config/env.js';
 import { runSeed } from './services/seedService.js';
 
-async function startServer() {
+async function startServer(): Promise<void> {
   await connectDatabase();
   await runSeed({ force: false });
   const app = createApp();
@@ -12,7 +12,8 @@ async function startServer() {
   });
 }
 
-startServer().catch((error) => {
-  console.error('Failed to start server:', error.message);
+startServer().catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error('Failed to start server:', message);
   process.exit(1);
 });

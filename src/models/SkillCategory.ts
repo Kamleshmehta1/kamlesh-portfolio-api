@@ -1,6 +1,6 @@
-import mongoose from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
-const skillSchema = new mongoose.Schema(
+const skillSchema = new Schema(
   {
     name: { type: String, required: true },
     level: { type: Number, min: 0, max: 100, default: 80 },
@@ -9,7 +9,7 @@ const skillSchema = new mongoose.Schema(
   { _id: false }
 );
 
-const skillCategorySchema = new mongoose.Schema(
+const skillCategorySchema = new Schema(
   {
     id: { type: String, required: true, unique: true, trim: true },
     name: { type: String, required: true, trim: true },
@@ -20,4 +20,5 @@ const skillCategorySchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+export type SkillCategoryDocument = InferSchemaType<typeof skillCategorySchema>;
 export const SkillCategory = mongoose.model('SkillCategory', skillCategorySchema);

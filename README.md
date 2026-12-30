@@ -1,22 +1,25 @@
-# Kamlesh Portfolio API (Node.js + Express + MongoDB)
+# Kamlesh Portfolio API
 
-Production REST API powering the dynamic portfolio at `https://kamleshmehta1.github.io/`.
+TypeScript + Node.js + Express + MongoDB Atlas backend powering `https://kamleshmehta1.github.io/`.
 
 ## Stack
 
-- Node.js (ES Modules) + Express 4
-- MongoDB Atlas + Mongoose 8
+- TypeScript 5 (strict mode) + Node.js ES Modules
+- Express 4 + Mongoose 9
 - JWT + bcryptjs admin authentication
-- Resend / Brevo HTTPS Email API (port 443 — works on Render free tier where SMTP ports are blocked)
-- Helmet, CORS whitelist, and `express-rate-limit`
+- Resend / Brevo HTTPS Email API (port 443, Render free tier compatible)
+- Helmet, CORS whitelist, and rate limiting
+- Automatic idempotent seeding on first startup
 
-## Local Setup
+## Scripts
 
 ```bash
 npm install
 cp .env.example .env
-npm run seed
 npm run dev
+npm run typecheck
+npm run build
+npm start
 ```
 
 ## Endpoints
@@ -29,15 +32,5 @@ npm run dev
 - `GET/POST/PUT/DELETE /api/projects`
 - `GET/POST/PUT/DELETE /api/experience`
 - `GET/POST/PUT/DELETE /api/skills`
-- `POST /api/messages` (public, saves to MongoDB + emails notification)
+- `POST /api/messages` (public, stores in MongoDB + sends email)
 - `GET /api/messages`, `PATCH /api/messages/:id/read`, `DELETE /api/messages/:id` (auth)
-
-## Deploy on Render (Free Blueprint)
-
-1. Push this repo to GitHub.
-2. Create a free MongoDB Atlas M0 cluster and grab your `MONGODB_URI`.
-3. Create a free Resend (or Brevo) API key.
-4. On Render, click **New → Blueprint** and select this repo (reads `render.yaml`).
-5. Fill in `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `NOTIFY_EMAIL`, and `RESEND_API_KEY`.
-6. Once deployed, run `npm run seed` once from Render Shell (or locally pointing at Atlas URI).
-7. Paste your live Render URL into the frontend's `Studio → Profile → Backend API URL` (or `public/data/portfolioData.json` → `profile.apiBaseUrl`).

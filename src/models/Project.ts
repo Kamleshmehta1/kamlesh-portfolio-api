@@ -1,6 +1,6 @@
-import mongoose from 'mongoose';
+import mongoose, { Schema, type InferSchemaType } from 'mongoose';
 
-const metricSchema = new mongoose.Schema(
+const metricSchema = new Schema(
   {
     label: { type: String, required: true },
     value: { type: String, required: true },
@@ -8,7 +8,7 @@ const metricSchema = new mongoose.Schema(
   { _id: false }
 );
 
-const projectSchema = new mongoose.Schema(
+const projectSchema = new Schema(
   {
     id: { type: String, required: true, unique: true, trim: true },
     title: { type: String, required: true, trim: true },
@@ -44,4 +44,5 @@ const projectSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+export type ProjectDocument = InferSchemaType<typeof projectSchema>;
 export const Project = mongoose.model('Project', projectSchema);

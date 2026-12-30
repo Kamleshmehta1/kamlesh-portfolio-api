@@ -1,5 +1,5 @@
 import cors from 'cors';
-import express from 'express';
+import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
@@ -11,7 +11,7 @@ import portfolioRoutes from './routes/portfolioRoutes.js';
 import projectRoutes from './routes/projectRoutes.js';
 import skillRoutes from './routes/skillRoutes.js';
 
-export function createApp() {
+export function createApp(): Express {
   const app = express();
 
   app.set('trust proxy', 1);
@@ -20,9 +20,10 @@ export function createApp() {
     cors({
       origin(origin, callback) {
         if (!origin || env.allowedOrigins.includes(origin)) {
-          return callback(null, true);
+          callback(null, true);
+          return;
         }
-        return callback(new Error('Origin not allowed by CORS'));
+        callback(new Error('Origin not allowed by CORS'));
       },
       credentials: true,
     })
